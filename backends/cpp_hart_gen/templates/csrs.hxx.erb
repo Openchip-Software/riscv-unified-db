@@ -30,7 +30,7 @@ namespace udb {
 
   <%- fields.each do |field| -%>
   <%- next unless cfg_arch.possible_xlens.any? { |xlen| field.defined_in_base?(xlen) } -%>
-  <%- field_base = field.defined_in_all_bases? ? cfg_arch.possible_xlens[0] : (field.defined_in_base32? ? 32 : 64) -%>
+  <%- field_base = field.defined_in_all_bases? ? csr.fixed_xlen : (field.defined_in_base32? ? 32 : 64) -%>
   template <SocModel SocType>
   class <%= name_of(:csr_field, cfg_arch, csr.name, field.name) %> : public CsrFieldBase {
   public:
@@ -303,7 +303,7 @@ namespace udb {
     <%- else -%>
     ValueType _hw_read() const {
       <%-
-        xlen = cfg_arch.possible_xlens[0] # any possible xlen will do
+        xlen = csr.fixed_xlen
         field_cpp = fields_for_xlen.map do |field|
           if field.dynamic_location?
             "((m_#{field.name}._hw_read() & 0x#{((1 << field.location(xlen).size) - 1).to_s(16)}).template widening_sll<#{field.location(xlen).begin}>())"

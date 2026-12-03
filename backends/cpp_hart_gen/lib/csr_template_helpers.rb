@@ -5,6 +5,26 @@
 require "sorbet-runtime"
 
 module Udb
+class Csr
+  # The XLEN that sets the layout of this CSR when its format does not change with XLEN.
+  #
+  # A config can allow more than one XLEN (possible_xlens is [32, 64]) while this CSR has a
+  # known length: an MXLEN-length CSR when MXLEN is fixed, for example. The layout is then
+  # the one for that length, not the one for the smallest possible XLEN.
+  sig { returns(Integer) }
+  def fixed_xlen
+    return T.must(base) unless base.nil?
+
+    if ["MXLEN", "SXLEN", "VSXLEN"].include?(data["length"])
+      len = length(nil)
+      return len if [32, 64].include?(len)
+    end
+
+    # any possible xlen gives the same layout
+    T.must(cfg_arch.possible_xlens[0])
+  end
+end
+
 class CsrField
   TYPE_VALUE_TO_CPP_NAME = T.let(
     {

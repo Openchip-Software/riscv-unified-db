@@ -435,6 +435,7 @@ namespace :test do
       sh "make -j #{$jobs} test_bits_random"
       sh "make -j #{$jobs} test_softfloat_fp"
       sh "make -j #{$jobs} test_regfile"
+      sh "make -j #{$jobs} test_csr"
       sh "make -j #{$jobs} test_util"
       # the Zvvm floating-point tests use the rv64-ime hart
       sh "make -j #{$jobs} test_zvvm_fp" if configs_name.include?("rv64-ime")

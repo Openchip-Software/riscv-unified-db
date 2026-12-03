@@ -268,9 +268,13 @@ target_link_libraries(test_util PRIVATE hart Catch2::Catch2WithMain)
 
 add_executable(test_csr
   ${CMAKE_SOURCE_DIR}/test/test_csr.cpp
+  ${CMAKE_SOURCE_DIR}/src/NotificationHandler.cpp
 )
 target_include_directories(test_csr PUBLIC ${CMAKE_SOURCE_DIR}/include)
- target_link_libraries(test_csr PRIVATE hart Catch2::Catch2WithMain)
+target_link_libraries(test_csr PRIVATE hart Catch2::Catch2WithMain)
+target_compile_definitions(test_csr PRIVATE
+  UDB_RV64_RISCV_TESTS_CFG="${UDB_ROOT}/cfgs/rv64-riscv-tests.yaml"
+)
 
 add_executable(test_version
   ${CMAKE_SOURCE_DIR}/test/test_version.cpp
@@ -333,4 +337,4 @@ if(TARGET test_zvvm_fp)
 endif()
 
 # catch_discover_tests(test_version)
-# catch_discover_tests(test_csr)
+catch_discover_tests(test_csr)
