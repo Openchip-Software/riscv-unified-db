@@ -696,8 +696,8 @@ SPECIAL_ROWS = [
 
 def zero_sum_cases(cfg, lams):
     """Exact-zero sums under RNE and RDN for every (lambda, G, rnd) the configuration
-    discloses: two products that cancel inside a group with C = -0, and a product
-    that cancels C."""
+    discloses: two products that cancel inside a group with C = -0, a product
+    that cancels C, and a group of -0 products with C = -0."""
     out = []
     for inst, sew, aa, ab, alt, name in SPECIAL_ROWS:
         w = W_OF[inst]
@@ -744,6 +744,27 @@ def zero_sum_cases(cfg, lams):
                         frm,
                         f"{name} C = x, product -x",
                         pattern({0: x}, {0: neg(fa, one(fa))}, xc, sew // w),
+                    )
+                )
+                k_eff = geom[0] * w
+                out.append(
+                    directed(
+                        cfg,
+                        inst,
+                        1,
+                        sew,
+                        geom,
+                        aa,
+                        ab,
+                        alt,
+                        frm,
+                        f"{name} every product -0, C = -0",
+                        pattern(
+                            {k: neg(fa, 0) for k in range(k_eff)},
+                            {k: one(fa) for k in range(k_eff)},
+                            neg(fc, 0),
+                            sew // w,
+                        ),
                     )
                 )
     return out

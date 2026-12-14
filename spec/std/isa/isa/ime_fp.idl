@@ -960,6 +960,11 @@ function zvvm_fp_group_sum {
     for k from +k_lo+ to +k_hi+ (specification `fp_group_sum` with psm=0),
     added in increasing k order.
 
+    The sum starts from the first product, not from +0. The specification
+    does not give the sign of an exact-zero partial sum; this follows the
+    Sail model, so a group whose products are all -0 sums to -0 in every
+    rounding mode.
+
     The sum is exact for FP16, OFP8 and OFP4 inputs. For BF16, FP32 and FP64
     inputs it is used only when `zvvm_fp_long_sum?` is false, where it rounds
     as the exact sum would.
@@ -972,7 +977,11 @@ function zvvm_fp_group_sum {
       ZvvmFpx prod = zvvm_fp_mul_exact(
         zvvm_read_elem(g.eew_a, a_flat, vs1), fmt_a,
         zvvm_read_elem(g.eew_a, b_flat, vs2), fmt_b);
-      s = zvvm_fp_internal_add(s, prod, rm);
+      if (k == k_lo) {
+        s = prod;
+      } else {
+        s = zvvm_fp_internal_add(s, prod, rm);
+      }
     }
     return s;
   }
@@ -993,7 +1002,9 @@ function zvvm_fp_group_sum_long {
     Bits<5> vs2
   description {
     Return the exact partial sum S of `zvvm_fp_group_sum` in a long
-    accumulator, for BF16, FP32 and FP64 inputs.
+    accumulator, for BF16, FP32 and FP64 inputs. As there, the sum starts
+    from the first product: the accumulator takes its sign before the first
+    addition.
   }
   body {
     ZvvmFpxLong s = zvvm_fpx_long_zero();
@@ -1003,6 +1014,9 @@ function zvvm_fp_group_sum_long {
       ZvvmFpx prod = zvvm_fp_mul_exact(
         zvvm_read_elem(g.eew_a, a_flat, vs1), fmt_a,
         zvvm_read_elem(g.eew_a, b_flat, vs2), fmt_b);
+      if (k == k_lo) {
+        s.sign = prod.sign;
+      }
       s = zvvm_fpx_long_add(s, prod, rm);
     }
     return s;
