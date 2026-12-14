@@ -811,8 +811,8 @@ def special_value_cases(cfg, lams):
 
 def nan_scale_cases(cfg, lams):
     """Microscaled E5M2 x E5M2 -> FP16 (vfwmmacc SEW=16) with two or more blocks.
-    Row 0 of A has scale 0xFF in block 1 and a signaling NaN in block 1, which must
-    not be evaluated (no NV). Row 1 of A has a signaling NaN in block 0 (NV, NaN).
+    Row 0 of A has scale 0xFF in block 1 and a NaN in block 1, which must not be
+    evaluated. Row 1 of A has a NaN in block 0 (NaN; OFP8 NaNs are quiet, so no NV).
     Row 2 has scales that overflow FP16 in block 0."""
     out = []
     for bs in (1, 0):

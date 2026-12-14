@@ -7,7 +7,7 @@ Follows the specification pseudocode (integrated-matrix.adoc, commit 324c62b7):
 fp_gemm, fp_scaled_gemm, int_scaled_gemm, read_block_scales, with
 psm=0 and any G / rnd. Arithmetic is exact (Fraction); rounding follows
 IEEE 754 with tininess after rounding. Decisions shared with the UDB IDL:
-E5M2 S.11111.01 is a signaling NaN; exact-zero sums follow IEEE 754 6.3
+every OFP8 NaN is quiet, as in the Sail model; exact-zero sums follow IEEE 754 6.3
 applied in order from +0. Block scales are applied exactly as a combined
 E8M0 exponent before the rnd treatment.
 """
@@ -69,7 +69,7 @@ def decode(f, bits):
     if ieee and e == (1 << eb) - 1:
         if m == 0:
             return (INF, s, Fraction(0), False)
-        return (NAN, 0, Fraction(0), (m >> (mb - 1)) == 0)
+        return (NAN, 0, Fraction(0), f != "E5M2" and (m >> (mb - 1)) == 0)
     if e == 0:
         return (FIN, s, Fraction(m) * Fraction(2) ** (1 - bias - mb), False)
     return (FIN, s, Fraction((1 << mb) | m) * Fraction(2) ** (e - bias - mb), False)

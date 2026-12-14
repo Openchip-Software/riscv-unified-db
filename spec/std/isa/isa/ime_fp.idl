@@ -282,17 +282,16 @@ function zvvm_fp_signaling_nan? {
   description {
     Return true if the encoding +value+ of format +f+ is a signaling NaN.
 
-    The IEEE formats and E5M2 follow the IEEE 754 convention: a NaN is
-    signaling when the most significant fraction bit is clear. The ISA manual
-    states that the OCP formats are IEEE-compatible, and the specification
-    handles special values by the rules of the operand formats. E5M2
-    S.11111.01 is therefore signaling. The single E4M3 NaN, S.1111.111, is
-    quiet, and E2M1 has no NaN.
+    The IEEE formats follow the IEEE 754 convention: a NaN is signaling when
+    the most significant fraction bit is clear.
 
-    The Sail model treats every OFP8 NaN as quiet.
+    The specification does not say which OFP8 NaN encodings are signaling.
+    Until it does, every OFP8 NaN is quiet, as in the Sail model: E5M2
+    S.11111.01, S.11111.10 and S.11111.11 and the single E4M3 NaN, S.1111.111,
+    raise no invalid-operation flag. E2M1 has no NaN.
   }
   body {
-    if ((f == ZvvmFpFmt::E2M1) || (f == ZvvmFpFmt::E4M3)) {
+    if ((f == ZvvmFpFmt::E2M1) || (f == ZvvmFpFmt::E4M3) || (f == ZvvmFpFmt::E5M2)) {
       return false;
     }
     U32 mbits = zvvm_fp_mbits(f);
