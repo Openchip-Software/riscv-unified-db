@@ -50,3 +50,28 @@ TEST_CASE("highest_set_bit finds the top set bit", "[util]") {
 
   delete hart_base;
 }
+
+// A configuration in the form that the configuration schema defines: a relative
+// $schema reference and implemented extensions as { name, version } objects,
+// with the '=' that the schema allows before the version.
+static const std::string schema_form_cfg_yaml = R"(
+$schema: config_schema.json#
+kind: architecture configuration
+type: fully configured
+name: rv64-schema-form-test
+description: Configuration in the form of config_schema.json
+
+implemented_extensions:
+  - { name: I, version: "= 2.1" }
+
+params:
+  MXLEN: 64
+)";
+
+TEST_CASE("HartFactory accepts a configuration in schema form", "[util]") {
+  IssSocModel soc(1024 * 1024, 0);
+  HartBase<IssSocModel>* hart_base = nullptr;
+  REQUIRE_NOTHROW(hart_base = HartFactory::create("rv64", 0, schema_form_cfg_yaml, soc));
+  REQUIRE(hart_base != nullptr);
+  delete hart_base;
+}

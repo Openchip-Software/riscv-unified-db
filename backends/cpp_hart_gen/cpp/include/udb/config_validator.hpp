@@ -19,7 +19,9 @@ namespace udb {
       }
       fmt::print("{}\n", json.dump());
       std::smatch m;
-      std::regex re("^https://riscv.org/udb/schemas/(.*\\.json)");
+      // Accept both the schema URL and the relative reference that the
+      // configurations in cfgs/ use, e.g. "config_schema.json#".
+      std::regex re("^(?:https://riscv.org/udb/schemas/)?([^/#]+\\.json)#?$");
       std::string schema_path = json["$schema"].template get<std::string>();
       if (!std::regex_match(schema_path, m, re)) {
         throw std::runtime_error("Invalid $schema in config file");

@@ -36,10 +36,28 @@ static ExtensionName str_to_ext_name(const std::string& ext_name) {
   }
 }
 
+// An implemented extension is either a pair [name, version] or, as the configuration
+// schema defines it, an object { name: <name>, version: <version> }. The schema allows
+// an '=' before the version ("= 2.1"), which Version does not parse.
+static Config::ExtensionVersion to_ext_version(const nlohmann::json& e) {
+  std::string name, version;
+  if (e.is_object()) {
+    name = e.at("name").get<std::string>();
+    version = e.at("version").get<std::string>();
+  } else {
+    name = e.at(0).get<std::string>();
+    version = e.at(1).get<std::string>();
+  }
+  if (!version.empty() && version[0] == '=') {
+    version.erase(0, version.find_first_not_of(" \t", 1));
+  }
+  return Config::ExtensionVersion(name, version);
+}
+
 Config::Config(const nlohmann::json& implemented_exts, const nlohmann::json& param_values)
 {
   for (auto e : implemented_exts) {
-    ExtensionVersion ext_ver(e[0].get<std::string>(), e[1].get<std::string>());
+    ExtensionVersion ext_ver(to_ext_version(e));
     m_implemented_exts.push_back(ext_ver);
     ExtensionName name(str_to_ext_name(ext_ver.name));
     m_implemented_exts_hash.insert(std::pair{name, ext_ver});
