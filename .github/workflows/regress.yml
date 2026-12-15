@@ -12,6 +12,7 @@ on:
   pull_request:
     branches:
       - main
+      - ime/py-main
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
@@ -71,6 +72,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/mise-setup
       - run: mise run lint
+      - name: Check the ime overlay layouts
+        run: uv run python spec/custom/isa/ime/layouts.py --check
 
   checks:
     name: Check (${{ matrix.task }})
@@ -94,6 +97,11 @@ jobs:
           - check:idl -c cfgs/rv64.yaml
           - check:idl -c cfgs/rv64-riscv-tests.yaml
           - check:idl -c cfgs/rv64-vector.yaml
+          - check:idl -c cfgs/rv32-ime.yaml --overlay spec/custom/isa/ime
+          - check:idl -c cfgs/rv64-ime.yaml --overlay spec/custom/isa/ime
+          - check:idl -c cfgs/rv64-ime-v256.yaml --overlay spec/custom/isa/ime
+          - check:idl -c cfgs/rv64-ime-v256-grp.yaml --overlay spec/custom/isa/ime
+          - check:idl -c cfgs/rv64-ime-v1024-grp.yaml --overlay spec/custom/isa/ime
           - check:idl -c cfgs/profile/RVA20S64.yaml
           - check:idl -c cfgs/profile/RVA20U64.yaml
           - check:idl -c cfgs/profile/RVA22S64.yaml
@@ -169,6 +177,8 @@ jobs:
           - test:riscv-tests --xlen 32
           - test:riscv-tests --xlen 64
           - test:riscv-vector-tests
+          - test:zvvm -c rv64-ime
+          - test:zvvm -c rv64-ime-v256-grp
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install native packages
