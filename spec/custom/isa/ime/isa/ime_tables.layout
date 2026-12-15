@@ -1,0 +1,148 @@
+# Copyright (c) Openchip and Software Technologies, S.L.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
+%version: 1.0
+
+# Zvvm encoding-map legality and floating-point disclosure lookups.
+# Source: https://github.com/riscv/integrated-matrix-extension (commit 324c62b7: tag v0.9.0-on-main + "Apply E8M0 block scales exactly")
+
+function zvvm_int_encoding_legal? {
+  returns Boolean
+  arguments
+    U32 w,
+    U32 sew
+  description {
+    Return true if the integer encoding map makes an ordinary (vm=1) integer
+    multiply-accumulate with widening factor +w+ and SEW = +sew+ legal
+    (specification `check_int_encoding_legality`). The row depends only on W
+    and SEW, because altfmt_A and altfmt_B select signedness in every row.
+  }
+  body {
+{%- for row in int_rows -%}
+{{ row }}
+{%- endfor -%}
+    return false;
+  }
+}
+
+function zvvm_fp_encoding_legal? {
+  returns Boolean
+  arguments
+    U32 w,
+    U32 sew,
+    Bits<1> alt_a,
+    Bits<1> alt_b,
+    Bits<1> alt
+  description {
+    Return true if the floating-point encoding map makes an ordinary (vm=1)
+    floating-point multiply-accumulate legal (specification
+    `check_fp_encoding_legality`). +alt_a+, +alt_b+ and +alt+ are vtype.ALTFMTA,
+    vtype.ALTFMTB and vtype.ALTFMT.
+  }
+  body {
+{%- for row in fp_rows -%}
+{{ row }}
+{%- endfor -%}
+    return false;
+  }
+}
+
+function zvvm_fp_mx_encoding_legal? {
+  returns Boolean
+  arguments
+    U32 w,
+    U32 sew,
+    Bits<1> alt_a,
+    Bits<1> alt_b,
+    Bits<1> alt,
+    Bits<1> bs
+  description {
+    Return true if the block-size cells of the floating-point encoding map make
+    a microscaled (vm=0) floating-point multiply-accumulate legal
+    (specification `check_fp_mx_encoding_legality`). +bs+ is vtype.BS.
+  }
+  body {
+{%- for row in fp_mx_rows -%}
+{{ row }}
+{%- endfor -%}
+    return false;
+  }
+}
+
+function zvvm_int_mx_encoding_legal? {
+  returns Boolean
+  arguments
+    U32 w,
+    U32 sew,
+    Bits<1> alt_a,
+    Bits<1> alt_b,
+    Bits<1> alt,
+    Bits<1> bs
+  description {
+    Return true if the integer MX encoding map makes an integer-input
+    microscaled multiply-accumulate legal (specification
+    `check_int_mx_encoding_legality`). MXINT inputs are signed, so a row with
+    +alt_a+ or +alt_b+ set is reserved.
+  }
+  body {
+{%- for row in int_mx_rows -%}
+{{ row }}
+{%- endfor -%}
+    return false;
+  }
+}
+
+function zvvm_fp_grouping {
+  returns U32
+  arguments
+    U32 sew,
+    U32 w,
+    Bits<3> lambda_enc
+  description {
+    Return the disclosed grouping factor G for (+sew+, +w+, lambda), where
+    +lambda_enc+ is the nonzero vtype.LAMBDA encoding (specification
+    `get_fp_grouping`).
+  }
+  body {
+{%- for row in grouping_rows -%}
+{{ row }}
+{%- endfor -%}
+    return 0;
+  }
+}
+
+function zvvm_fp_psm? {
+  returns Boolean
+  arguments
+    U32 sew,
+    U32 w,
+    Bits<3> lambda_enc
+  description {
+    Return the disclosed partial-sum mode for (+sew+, +w+, lambda): false for
+    psm=0 and true for psm=1 (specification `get_fp_psm`).
+  }
+  body {
+{%- for row in psm_rows -%}
+{{ row }}
+{%- endfor -%}
+    return false;
+  }
+}
+
+function zvvm_fp_rnd {
+  returns Bits<2>
+  arguments
+    U32 sew,
+    U32 w,
+    Bits<3> lambda_enc
+  description {
+    Return the disclosed group rounding for (+sew+, +w+, lambda): 0 for frm,
+    1 for rto and 2 for xct (specification `get_fp_rnd`).
+  }
+  body {
+{%- for row in rnd_rows -%}
+{{ row }}
+{%- endfor -%}
+    return 0;
+  }
+}
