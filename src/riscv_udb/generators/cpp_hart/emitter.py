@@ -9,6 +9,8 @@ This consumer only chooses native representations and writes C++.
 
 from __future__ import annotations
 
+import re
+
 from riscv_udb.generators.cpp_hart.types import CppGenerationError, cpp_type, literal
 from riscv_udb.idl import ast
 from riscv_udb.idl.errors import IdlValueUnknown
@@ -190,7 +192,13 @@ class Emitter:
                 + "}"
             )
         if isinstance(node, ast.ArrayLiteral):
-            subtype = cpp_type(node.children[0].type(self.symtab))
+            # String literals are emitted as std::string_view ("..."sv), which
+            # does not convert implicitly to std::string.
+            subtype = re.sub(
+                r"std::string\b(?!_view)",
+                "std::string_view",
+                cpp_type(node.children[0].type(self.symtab)),
+            )
             return (
                 f"std::array<{subtype}, {len(node.children)}>{{"
                 + ", ".join(map(emit, node.children))

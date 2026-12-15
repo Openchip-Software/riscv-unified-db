@@ -68,3 +68,14 @@ TEST_CASE("GMP arithmetic right shift handles sign and oversized counts", "[bits
     }
   }
 }
+
+TEST_CASE("String array parameters compare across element types", "[bits][defect][param]") {
+  using namespace std::string_view_literals;
+  // A string array parameter has a std::string run-time value (from the
+  // configuration file) and a std::string_view built-in value.
+  const std::array<std::string, 2> runtime_val{"rto", "frm"};
+  constexpr std::array<std::string_view, 2> builtin_val{"rto"sv, "frm"sv};
+  constexpr std::array<std::string_view, 2> other_val{"rto"sv, "xct"sv};
+  CHECK(udb::udb_param_val_eq(runtime_val, builtin_val));
+  CHECK_FALSE(udb::udb_param_val_eq(runtime_val, other_val));
+}
