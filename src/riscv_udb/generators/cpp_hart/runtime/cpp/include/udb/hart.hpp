@@ -336,6 +336,22 @@ namespace udb {
     void sync_read_after_write_device(bool completed, const PossiblyUnknownBits<32>& write_bitmask) { m_soc.sync_read_after_write_device(completed, write_bitmask.get()); }
     void sync_write_after_read_device(bool completed, const PossiblyUnknownBits<32>& write_bitmask) { m_soc.sync_write_after_read_device(completed, write_bitmask.get()); }
 
+    // Zvvm builtin (ime overlay). The psm=1 group reduction is
+    // implementation-defined (see spec/custom/isa/ime/isa/ime_fp.idl); this
+    // ISS provides none. The IDL declares it to return the
+    // configuration-specific ZvvmFpx struct, so the stub returns a value that
+    // converts to any type. It throws before returning, so the conversion
+    // never runs.
+    struct ZvvmUnreachableValue {
+      template <typename T>
+      operator T() const { __builtin_unreachable(); }
+    };
+    template <typename... Args>
+    ZvvmUnreachableValue zvvm_fp_disclosed_reduce_group(const Args&...) {
+      throw std::runtime_error(
+          "zvvm_fp_disclosed_reduce_group: no psm=1 reduction is implemented in this ISS");
+    }
+
     // xlen of M-mode, i.e., MXLEN
     virtual unsigned mxlen() = 0;
 
