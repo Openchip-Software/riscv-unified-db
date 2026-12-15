@@ -18,6 +18,7 @@ DATA_PATHS = (
     "spec/std/isa",
     "spec/schemas",
     "spec/custom/isa/qc_iu",
+    "spec/custom/isa/ime",
     "cfgs/_.yaml",
     "cfgs/rv32.yaml",
     "cfgs/rv64.yaml",

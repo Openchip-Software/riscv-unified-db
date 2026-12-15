@@ -1,0 +1,10 @@
+# Copyright (c) Openchip and Software Technologies, S.L.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+
+%version: 1.0
+
+include "../../../../std/isa/isa/globals.isa"
+include "ime_vtype.idl"
+include "ime.idl"
+include "ime_tables.idl"
+include "ime_fp.idl"
