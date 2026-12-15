@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Copyright (c) Openchip and Software Technologies, S.L.
+# SPDX-License-Identifier: BSD-3-Clause-Clear
+#MISE description="Run the Zvvm (ime overlay) tests on the generated ISS for one IME configuration"
+#USAGE flag "-c --config <config>" help="IME configuration in cfgs/" default="rv64-ime-v256-grp" {
+#USAGE   choices "rv64-ime" "rv64-ime-v256" "rv64-ime-v256-grp" "rv64-ime-v1024-grp"
+#USAGE }
+#USAGE flag "--build-type <type>" help="CMake build type" default="RelWithDebInfo" {
+#USAGE   choices "Debug" "RelWithDebInfo" "Release" "Asan"
+#USAGE }
+#USAGE flag "--ignore-undefined" help="Allow undefined generated operations"
+#USAGE flag "--timeout <seconds>" help="Timeout for each test program" default="600"
+#
+# tests/ime/zvvm/gen_tests.py writes self-checking riscv-tests programs for
+# the floating-point and microscaled multiply-accumulates, with expected
+# results from an independent reference (zvvm_ref.py). gen_int_tile.py writes
+# the programs for the integer multiply-accumulates and the tile loads and
+# stores. For rv64-ime, the task also builds and runs the Catch2 test of the
+# Zvvm floating-point primitives (test_zvvm_fp.cpp), which cpp-hart.cmake adds
+# to the generated build.
+#
+# A failing program reports test number case * 10^7 + byte offset * 256 +
+# byte value for a wrong byte, and case * 10^7 + 9 * 10^6 + fflags for wrong
+# flags.
+set -euo pipefail
+
+prefix=${RISCV_PREFIX:-riscv64-unknown-elf-}
+config=$usage_config
+root=$PWD
+src="$root/tests/ime/zvvm"
+out="gen/cpp-hart/${config}-${usage_build_type}"
+build="$root/gen/zvvm-tests"
+
+targets=(iss)
+[ "$config" = rv64-ime ] && targets+=(test_zvvm_fp)
+uv run riscv-udb --overlay spec/custom/isa/ime generate cpp-hart -c "cfgs/${config}.yaml" \
+  -o "$out" --build-type "$usage_build_type"
+ignore=NO
+[ "${usage_ignore_undefined:-false}" = true ] && ignore=YES
+cmake -S "$out" -B "$out/build" -DIGNOREUNDEFINED="$ignore" \
+  -DCMAKE_PROJECT_udb_INCLUDE="$src/cpp-hart.cmake"
+cmake --build "$out/build" --parallel --target "${targets[@]}"
+iss="$root/$out/build/iss"
+
+if [ "$config" = rv64-ime ]; then
+  "$root/$out/build/test_zvvm_fp"
+fi
+
+[ -e ext/riscv-tests/env/LICENSE ] || git submodule update --init --recursive ext/riscv-tests
+mkdir -p "$build"
+python3 "$src/gen_tests.py" "$build" >/dev/null
+python3 "$src/gen_int_tile.py" "$build" >/dev/null
+
+env_dir="$root/ext/riscv-tests/env/p"
+failed=0
+for asm in "$build"/zvvm_*_"$config".S; do
+  elf=${asm%.S}
+  name=$(basename "$elf")
+  "${prefix}gcc" -march=rv64gcv -mabi=lp64d -static -mcmodel=medany -fvisibility=hidden \
+    -nostdlib -nostartfiles -I"$env_dir" -I"$root/ext/riscv-tests/isa/macros/scalar" \
+    -T"$env_dir/link.ld" "$asm" -o "$elf"
+  if timeout "$usage_timeout" "$iss" -m "$config" -c "cfgs/${config}.yaml" "$elf" \
+    >"$elf.log" 2>&1 && grep -q SUCCESS "$elf.log"; then
+    echo "PASS: $name"
+  else
+    echo "FAIL: $name: $(grep -o 'FAIL - Test #[0-9]*' "$elf.log" | head -1) (see $elf.log)"
+    failed=1
+  fi
+done
+exit $failed
