@@ -29,6 +29,7 @@ from riscv_udb.generators.cpp_hart.generator import (
     _unavailable,
     build_type,
 )
+from riscv_udb.generators.cpp_hart.hart import runtime
 from riscv_udb.generators.cpp_hart.resources import (
     renode_repl,
     standalone_cmake,
@@ -339,6 +340,27 @@ def test_fixed_length_csr_is_laid_out_at_its_own_xlen(database):
     impl = _csr_impl(context, record, csr, context.fields(record, csr))
     assert "View<64> csr_value(value);" in impl
     assert "View<32>" not in impl
+
+
+def test_undecodable_encoding_takes_the_trap():
+    """The illegal-instruction trap for an encoding that does not decode moves the PC to the
+    trap vector, and _run_bb drops the basic block that holds the undecoded instruction."""
+
+    class Names:
+        @staticmethod
+        def symbol(kind):
+            return "Test_Hart"
+
+    text = runtime(Names())
+    handler = "catch (const AbortInstruction&) { advance_pc(); return StopReason::Exception; }"
+    bb_handler = handler.replace("advance_pc();", "current_bb->invalidate(); advance_pc();")
+    for function, expected in (("_run_one", handler), ("_run_bb", bb_handler)):
+        body = text.split(f"int Test_Hart<SocType>::{function}() {{", 1)[1]
+        body = body.split("\ntemplate", 1)[0]
+        decode = body.split("if (!_decode(m_pc, enc, m_cur_inst)) {", 1)[1].split("\n}", 1)[0]
+        assert "raise(ExceptionCode{ExceptionCode::IllegalInstruction}" in decode
+        assert "catch" not in decode
+        assert expected in body
 
 
 def test_configuration_overlays_apply_only_to_declaring_configuration(tmp_path):
