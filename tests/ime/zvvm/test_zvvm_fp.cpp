@@ -89,7 +89,8 @@ namespace {
       x.kind = Kind::NaN;
     } else if (f.ieee && e == (1ull << f.ebits) - 1) {
       x.kind = m == 0 ? Kind::Inf : Kind::NaN;
-      x.snan = m != 0 && (m >> (f.mbits - 1)) == 0;
+      // Every OFP8 NaN is quiet, as in the IDL and the Sail model.
+      x.snan = f.id != ZvvmFpFmt::E5M2 && m != 0 && (m >> (f.mbits - 1)) == 0;
     } else if (e == 0) {
       x.v = mpq_class(mpz_class(static_cast<unsigned long>(m))) * pow2(1 - bias - f.mbits);
     } else {
@@ -439,10 +440,10 @@ TEST_CASE("OFP8 and OFP4 products round to the C format as the reference does", 
   }
 }
 
-TEST_CASE("OFP decode: E5M2 signaling NaN, single E4M3 NaN, E2M1 values", "[zvvm][fp]") {
+TEST_CASE("OFP decode: quiet E5M2 NaNs, single E4M3 NaN, E2M1 values", "[zvvm][fp]") {
   Fixture fx;
   const ZvvmFpFmt e5m2{ZvvmFpFmt::E5M2}, e4m3{ZvvmFpFmt::E4M3}, e2m1{ZvvmFpFmt::E2M1};
-  CHECK(fx.hart->zvvm_fp_signaling_nan_Q_(e5m2, Bits<64>{0x7d}));        // S.11111.01
+  CHECK_FALSE(fx.hart->zvvm_fp_signaling_nan_Q_(e5m2, Bits<64>{0x7d}));  // S.11111.01
   CHECK_FALSE(fx.hart->zvvm_fp_signaling_nan_Q_(e5m2, Bits<64>{0x7e}));  // S.11111.10
   CHECK_FALSE(fx.hart->zvvm_fp_signaling_nan_Q_(e5m2, Bits<64>{0x7c}));  // infinity
   for (uint64_t v = 0; v < 256; v++) {
@@ -457,14 +458,14 @@ TEST_CASE("OFP decode: E5M2 signaling NaN, single E4M3 NaN, E2M1 values", "[zvvm
                 fx.hart->zvvm_fp_mul_exact(Bits<64>{0x7e}, e4m3, Bits<64>{0x0f}, e2m1),
                 ZvvmFpFmt{ZvvmFpFmt::FP16}, to_rm("RNE"));
           }).bits == 0xe940);  // -2688 = -1.3125 x 2^11
-  // an E5M2 signaling NaN operand raises NV
+  // an E5M2 S.11111.01 operand is a quiet NaN and raises no flag
   const Res r = fx.run([&] {
     return fx.hart->zvvm_fp_round_to_frm(
         fx.hart->zvvm_fp_mul_exact(Bits<64>{0x7d}, e5m2, Bits<64>{0x3c}, e5m2),
         ZvvmFpFmt{ZvvmFpFmt::FP16}, to_rm("RNE"));
   });
   CHECK(r.bits == 0x7e00);
-  CHECK(r.flags == NV);
+  CHECK(r.flags == 0);
 }
 
 TEST_CASE("zvvm_combine_scale_exponents adds unbiased E8M0 exponents", "[zvvm][fp]") {
