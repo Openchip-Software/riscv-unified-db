@@ -7,9 +7,10 @@ Follows the specification pseudocode (integrated-matrix.adoc, commit 324c62b7):
 fp_gemm, fp_scaled_gemm, int_scaled_gemm, read_block_scales, with
 psm=0 and any G / rnd. Arithmetic is exact (Fraction); rounding follows
 IEEE 754 with tininess after rounding. Decisions shared with the UDB IDL:
-E5M2 S.11111.01 is a signaling NaN; exact-zero sums follow IEEE 754 6.3
-applied in order from +0. Block scales are applied exactly as a combined
-E8M0 exponent before the rnd treatment.
+every OFP8 NaN is quiet, as in the Sail model; exact-zero sums follow
+IEEE 754 6.3 applied in order from the first product of a group. Block
+scales are applied exactly as a combined E8M0 exponent before the rnd
+treatment.
 """
 
 from collections import Counter
@@ -69,7 +70,7 @@ def decode(f, bits):
     if ieee and e == (1 << eb) - 1:
         if m == 0:
             return (INF, s, Fraction(0), False)
-        return (NAN, 0, Fraction(0), (m >> (mb - 1)) == 0)
+        return (NAN, 0, Fraction(0), f != "E5M2" and (m >> (mb - 1)) == 0)
     if e == 0:
         return (FIN, s, Fraction(m) * Fraction(2) ** (1 - bias - mb), False)
     return (FIN, s, Fraction((1 << mb) | m) * Fraction(2) ** (e - bias - mb), False)
@@ -270,7 +271,9 @@ def group_sum(rf, g, i, j, k_lo, k_hi, fa, fb, rm, vs1, vs2, fl):
     for k in range(k_lo, k_hi + 1):
         a = operand(fa, rf.read(g.eew_a, ab_idx(g, i, k), vs1), fl)
         b = operand(fb, rf.read(g.eew_a, ab_idx(g, j, k), vs2), fl)
-        s = x_add(s, x_mul(a, b, fl), rm, fl)
+        p = x_mul(a, b, fl)
+        # The sum starts from the first product (the sign of an all -0 group is -0), as in Sail.
+        s = p if k == k_lo else x_add(s, p, rm, fl)
     return s
 
 

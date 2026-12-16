@@ -696,8 +696,8 @@ SPECIAL_ROWS = [
 
 def zero_sum_cases(cfg, lams):
     """Exact-zero sums under RNE and RDN for every (lambda, G, rnd) the configuration
-    discloses: two products that cancel inside a group with C = -0, and a product
-    that cancels C."""
+    discloses: two products that cancel inside a group with C = -0, a product
+    that cancels C, and a group of -0 products with C = -0."""
     out = []
     for inst, sew, aa, ab, alt, name in SPECIAL_ROWS:
         w = W_OF[inst]
@@ -744,6 +744,27 @@ def zero_sum_cases(cfg, lams):
                         frm,
                         f"{name} C = x, product -x",
                         pattern({0: x}, {0: neg(fa, one(fa))}, xc, sew // w),
+                    )
+                )
+                k_eff = geom[0] * w
+                out.append(
+                    directed(
+                        cfg,
+                        inst,
+                        1,
+                        sew,
+                        geom,
+                        aa,
+                        ab,
+                        alt,
+                        frm,
+                        f"{name} every product -0, C = -0",
+                        pattern(
+                            {k: neg(fa, 0) for k in range(k_eff)},
+                            {k: one(fa) for k in range(k_eff)},
+                            neg(fc, 0),
+                            sew // w,
+                        ),
                     )
                 )
     return out
@@ -811,8 +832,8 @@ def special_value_cases(cfg, lams):
 
 def nan_scale_cases(cfg, lams):
     """Microscaled E5M2 x E5M2 -> FP16 (vfwmmacc SEW=16) with two or more blocks.
-    Row 0 of A has scale 0xFF in block 1 and a signaling NaN in block 1, which must
-    not be evaluated (no NV). Row 1 of A has a signaling NaN in block 0 (NV, NaN).
+    Row 0 of A has scale 0xFF in block 1 and a NaN in block 1, which must not be
+    evaluated. Row 1 of A has a NaN in block 0 (NaN; OFP8 NaNs are quiet, so no NV).
     Row 2 has scales that overflow FP16 in block 0."""
     out = []
     for bs in (1, 0):
